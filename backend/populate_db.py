@@ -187,17 +187,17 @@ async def populate():
             platform = random.choice(platforms)
 
             # Generate realistic engagement based on v_score
-            base_v_score = random.uniform(1, 10)  # V-Score is 0-10
+            base_v_score = random.uniform(10, 95)  # V-Score is 0-100
 
             # Adjust engagement to correlate with v_score
-            engagement_multiplier = base_v_score / 5
+            engagement_multiplier = base_v_score / 50
             likes = int(random.randint(100, 10000) * engagement_multiplier)
             shares = int(random.randint(10, 2000) * engagement_multiplier)
             comments = int(random.randint(5, 500) * engagement_multiplier)
             views = int(random.randint(1000, 100000) * engagement_multiplier)
 
             # Bot detection - higher v_score content more likely from bots
-            is_bot = random.random() < (base_v_score / 15)
+            is_bot = random.random() < (base_v_score / 150)
             bot_score = random.uniform(0.6, 0.95) if is_bot else random.uniform(0.1, 0.4)
 
             # Random timestamp within last 30 days
@@ -235,11 +235,11 @@ async def populate():
 
         print("Creating alerts...")
         # Create alerts for virality spikes
-        high_v_contents = [c for c in contents if c.v_score > 7][:10]
+        high_v_contents = [c for c in contents if c.v_score > 70][:10]
         for i, content in enumerate(high_v_contents):
             alert = Alert(
                 alert_type=AlertType.VIRALITY_SPIKE,
-                severity=AlertSeverity.HIGH if content.v_score > 8 else AlertSeverity.MEDIUM,
+                severity=AlertSeverity.HIGH if content.v_score > 80 else AlertSeverity.MEDIUM,
                 title=f"Virality Spike Detected",
                 message=f"High V-Score ({content.v_score:.1f}) content detected: {content.text_content[:100]}...",
                 is_read=random.random() > 0.7,

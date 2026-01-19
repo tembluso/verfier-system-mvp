@@ -77,10 +77,47 @@ export default function ContentFeed() {
       if (minVscore) params.set('min_vscore', minVscore)
       if (botFlagged) params.set('bot_flagged', 'true')
 
-      const response = await api.get(`/api/content?${params.toString()}`)
-      setContent(response.data)
+      // Parallel requests for content and count (since backend doesn't return paginated structure)
+      const [contentResponse, countResponse] = await Promise.all([
+        api.get(`/api/content/?${params.toString()}`),
+        api.get(`/api/content/count?${params.toString()}`)
+      ])
+
+      const items = contentResponse.data.map((item: any) => ({
+        id: item.id,
+        title: item.text_content ? item.text_content.substring(0, 50) + (item.text_content.length > 50 ? '...' : '') : 'No Title',
+        text_content: item.text_content || '',
+        source_url: item.original_url || '',
+        platform: item.platform || 'other',
+        author_username: item.author_username || 'unknown',
+        vscore: item.v_score || 0,
+        is_bot_flagged: item.bot_flag_status || false,
+        bot_confidence: item.bot_score || 0,
+        classification: item.category ? [item.category] : [],
+        engagement_likes: item.likes || 0,
+        engagement_shares: item.shares || 0,
+        engagement_comments: item.comments || 0,
+        created_at: item.timestamp || new Date().toISOString()
+      }))
+
+      const total = countResponse.data.count || 0
+
+      setContent({
+        items,
+        total,
+        page,
+        per_page: 10,
+        total_pages: Math.ceil(total / 10)
+      })
     } catch (error) {
       console.error('Error fetching content:', error)
+      setContent({
+        items: [],
+        total: 0,
+        page: 1,
+        per_page: 10,
+        total_pages: 0
+      })
     } finally {
       setLoading(false)
     }

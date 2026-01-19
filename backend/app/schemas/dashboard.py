@@ -71,3 +71,15 @@ class WeeklySummary(BaseModel):
     total_content_reviewed: int
     total_cases_created: int
     analyst_activities: List[AnalystActivityMetric]
+
+
+class GeoContentResponse(BaseModel):
+    id: int
+    title: str
+    latitude: float
+    longitude: float
+    vscore: float
+    platform: str
+    classification: List[str]
+    location_name: Optional[str] = None
+
