@@ -16,7 +16,8 @@ from app.models.monitoring import MonitoringTopic
 from app.core.config import settings
 from app.schemas.dashboard import (
     DashboardMetrics, TrendData, TrendDataPoint,
-    GeospatialData, GeospatialDataPoint, TopicMetric
+    GeospatialData, GeospatialDataPoint, TopicMetric,
+    GeoContentResponse
 )
 from app.api.deps import get_current_user, get_analyst_user, get_supervisor_user
 
@@ -225,6 +226,52 @@ async def get_country_content(
             "category": c.category.value,
             "timestamp": c.timestamp.isoformat(),
         }
+        for c in contents
+    ]
+
+
+@router.get("/geo", response_model=List[GeoContentResponse])
+async def get_dashboard_geo(
+    min_vscore: int = Query(0, ge=0, le=100),
+    platform: str = Query("all"),
+    current_user: User = Depends(get_analyst_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get geospatial data for the map component."""
+    
+    query = select(Content).where(
+        Content.latitude.isnot(None),
+        Content.longitude.isnot(None)
+    )
+
+    if min_vscore > 0:
+        query = query.where(Content.v_score >= min_vscore)
+    
+    if platform != "all":
+        # Case insensitive platform match or match enum value
+        try:
+            platform_enum = Platform(platform.lower())
+            query = query.where(Content.platform == platform_enum)
+        except ValueError:
+            pass # Ignore invalid platform filter
+
+    # Limit to avoid overloading map
+    query = query.limit(500)
+    
+    result = await db.execute(query)
+    contents = result.scalars().all()
+    
+    return [
+        GeoContentResponse(
+            id=c.id,
+            title=c.text_content[:50] + "..." if c.text_content else "No Title",
+            latitude=c.latitude,
+            longitude=c.longitude,
+            vscore=c.v_score,
+            platform=c.platform.value,
+            classification=[c.category.value] if c.category else ["uncategorized"],
+            location_name=c.geographic_origin
+        )
         for c in contents
     ]
 

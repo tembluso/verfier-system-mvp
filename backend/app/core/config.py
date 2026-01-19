@@ -24,8 +24,8 @@ class Settings(BaseSettings):
     TWO_FA_ISSUER: str = "VERIFIER"
 
     # Content Analysis
-    VIRALITY_THRESHOLD_HIGH: float = 7.0
-    VIRALITY_THRESHOLD_MEDIUM: float = 4.0
+    VIRALITY_THRESHOLD_HIGH: float = 70.0
+    VIRALITY_THRESHOLD_MEDIUM: float = 40.0
     BOT_DETECTION_THRESHOLD: float = 0.7
 
     # Pagination
